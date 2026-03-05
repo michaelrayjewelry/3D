@@ -1,0 +1,14 @@
+{
+  "api_key": "sk-ant-...",
+  "model": "claude-sonnet-4-20250514",
+  "rhino": {
+    "host": "127.0.0.1",
+    "rhino_mcp_port": 9876,
+    "hops_port": 9999
+  },
+  "defaults": {
+    "ring_size": 7,
+    "metal": "14k_yellow_gold",
+    "output_format": "rhinoscript"
+  }
+}

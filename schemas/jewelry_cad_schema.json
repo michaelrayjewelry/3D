@@ -1,0 +1,198 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AUGM3NT Jewelry CAD Specification",
+  "version": "1.0.0",
+  "description": "Schema for AI-generated jewelry CAD specifications — from image analysis to Rhino build commands.",
+  "type": "object",
+  "required": ["metadata", "overview", "components", "construction_sequence"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": ["spec_id", "created_at", "schema_version"],
+      "properties": {
+        "spec_id": { "type": "string", "description": "Unique identifier for this specification" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "schema_version": { "type": "string", "const": "1.0.0" },
+        "source_image": { "type": "string", "description": "Path or URL to reference image" },
+        "author": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "overview": {
+      "type": "object",
+      "required": ["piece_type", "style_description", "target_ring_size", "metal"],
+      "properties": {
+        "piece_type": {
+          "type": "string",
+          "enum": ["ring", "pendant", "earring", "bracelet", "brooch", "necklace"]
+        },
+        "style_description": { "type": "string" },
+        "target_ring_size": {
+          "type": "object",
+          "properties": {
+            "us_size": { "type": "number" },
+            "inner_diameter_mm": { "type": "number" },
+            "circumference_mm": { "type": "number" }
+          }
+        },
+        "metal": {
+          "type": "object",
+          "required": ["type", "density_g_per_mm3"],
+          "properties": {
+            "type": { "type": "string" },
+            "density_g_per_mm3": { "type": "number" },
+            "color": { "type": "string" }
+          }
+        },
+        "estimated_weight_grams": { "type": "number" },
+        "estimated_volume_mm3": { "type": "number" },
+        "construction_strategy": {
+          "type": "string",
+          "enum": ["build_flat_then_flow", "build_half_then_mirror", "direct_build_on_ring", "hybrid"]
+        }
+      }
+    },
+    "stones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["stone_id", "type", "cut", "dimensions"],
+        "properties": {
+          "stone_id": { "type": "string" },
+          "type": { "type": "string" },
+          "cut": { "type": "string" },
+          "carat_weight": { "type": "number" },
+          "dimensions": {
+            "type": "object",
+            "properties": {
+              "length_mm": { "type": "number" },
+              "width_mm": { "type": "number" },
+              "depth_mm": { "type": "number" }
+            }
+          },
+          "setting_type": {
+            "type": "string",
+            "enum": ["bezel", "prong", "channel", "pave", "flush", "tension", "bar"]
+          },
+          "position": {
+            "type": "object",
+            "properties": {
+              "location": { "type": "string" },
+              "angle_degrees": { "type": "number" },
+              "height_above_finger_mm": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["component_id", "name", "type"],
+        "properties": {
+          "component_id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": ["shank", "setting", "bezel", "prong", "gallery", "bridge", "rail", "accent", "decorative", "structural"]
+          },
+          "profile": {
+            "type": "object",
+            "properties": {
+              "shape": { "type": "string" },
+              "width_mm": { "type": "number" },
+              "height_mm": { "type": "number" },
+              "fillet_radius_mm": { "type": "number" }
+            }
+          },
+          "dimensions": {
+            "type": "object",
+            "additionalProperties": { "type": "number" }
+          },
+          "symmetry": {
+            "type": "string",
+            "enum": ["bilateral", "radial", "asymmetric"]
+          },
+          "depends_on": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "List of component_ids this component depends on"
+          },
+          "rhino_construction": {
+            "type": "object",
+            "properties": {
+              "primary_command": { "type": "string" },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "command": { "type": "string" },
+                    "parameters": { "type": "object" },
+                    "description": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "construction_sequence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["phase", "step_id", "description", "component_ids"],
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": ["setup", "primary_geometry", "secondary_geometry", "stone_setting", "assembly", "finishing", "validation"]
+          },
+          "step_id": { "type": "string" },
+          "description": { "type": "string" },
+          "component_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "rhino_commands": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "command": { "type": "string" },
+                "parameters": { "type": "object" },
+                "notes": { "type": "string" }
+              }
+            }
+          },
+          "validation_checks": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "properties": {
+        "wall_thickness_check": { "type": "boolean" },
+        "naked_edge_check": { "type": "boolean" },
+        "stone_fit_check": { "type": "boolean" },
+        "castability_check": { "type": "boolean" },
+        "weight_within_range": { "type": "boolean" },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "severity": { "type": "string", "enum": ["error", "warning", "info"] },
+              "component_id": { "type": "string" },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUGM3NT — Jewelry CAD Agent</title>
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #12121a;
+            --surface2: #1a1a26;
+            --border: #2a2a3a;
+            --gold: #c9a94e;
+            --gold-dim: #8a7535;
+            --text: #e0e0e8;
+            --text-dim: #888898;
+            --error: #e05555;
+            --warning: #e0a030;
+            --success: #40c080;
+            --info: #5090e0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        header h1 {
+            font-size: 1.2rem;
+            color: var(--gold);
+            font-weight: 600;
+            letter-spacing: 0.15em;
+        }
+        header span {
+            color: var(--text-dim);
+            font-size: 0.75rem;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+        .card h2 {
+            font-size: 0.85rem;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+        }
+        label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-bottom: 0.3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        select, input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+        }
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--gold-dim);
+        }
+        textarea { resize: vertical; min-height: 60px; }
+
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            margin-bottom: 1rem;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--gold);
+        }
+        .upload-zone p { color: var(--text-dim); font-size: 0.85rem; }
+        .upload-zone .filename { color: var(--gold); margin-top: 0.5rem; }
+        .upload-zone input[type="file"] { display: none; }
+        .preview-img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 4px;
+            margin-top: 0.5rem;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.7rem 1.5rem;
+            background: var(--gold);
+            color: var(--bg);
+            border: none;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            transition: opacity 0.2s;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        #progress {
+            display: none;
+            margin-top: 1.5rem;
+        }
+        .stage {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .stage-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--border);
+            flex-shrink: 0;
+        }
+        .stage-dot.active { background: var(--gold); animation: pulse 1s infinite; }
+        .stage-dot.done { background: var(--success); }
+        .stage-dot.error { background: var(--error); }
+        .stage-name { font-size: 0.8rem; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        #results {
+            display: none;
+            margin-top: 1.5rem;
+        }
+        .result-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+        .result-header {
+            padding: 0.8rem 1rem;
+            background: var(--surface2);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        .result-header h3 { font-size: 0.8rem; color: var(--gold); }
+        .result-body { padding: 1rem; }
+        .result-body pre {
+            font-size: 0.75rem;
+            line-height: 1.5;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            color: var(--text-dim);
+        }
+        .issue {
+            padding: 0.4rem 0.6rem;
+            border-radius: 4px;
+            margin-bottom: 0.3rem;
+            font-size: 0.75rem;
+        }
+        .issue.error { background: rgba(224, 85, 85, 0.15); border-left: 3px solid var(--error); }
+        .issue.warning { background: rgba(224, 160, 48, 0.15); border-left: 3px solid var(--warning); }
+        .issue.info { background: rgba(80, 144, 224, 0.15); border-left: 3px solid var(--info); }
+
+        .files-list a {
+            display: block;
+            color: var(--gold);
+            text-decoration: none;
+            padding: 0.3rem 0;
+            font-size: 0.8rem;
+        }
+        .files-list a:hover { text-decoration: underline; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-badge.pass { background: rgba(64, 192, 128, 0.2); color: var(--success); }
+        .status-badge.fail { background: rgba(224, 85, 85, 0.2); color: var(--error); }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>AUGM3NT</h1>
+        <span>Jewelry CAD Agent Pipeline</span>
+    </header>
+
+    <div class="container">
+        <div class="grid">
+            <!-- Left: Image Upload -->
+            <div class="card">
+                <h2>Reference Image</h2>
+                <div class="upload-zone" id="uploadZone">
+                    <p>Drop image here or click to browse</p>
+                    <input type="file" id="imageInput" accept="image/*">
+                    <div class="filename" id="fileName"></div>
+                    <img class="preview-img" id="previewImg" style="display:none">
+                </div>
+                <label>Additional Context</label>
+                <textarea id="context" placeholder="e.g., Split-shank oval ring with halo..."></textarea>
+            </div>
+
+            <!-- Right: Settings -->
+            <div class="card">
+                <h2>Settings</h2>
+                <label>Ring Size (US)</label>
+                <select id="ringSize">
+                    {% for size in ring_sizes %}
+                    <option value="{{ size }}" {{ 'selected' if size == 7 }}>US {{ size }}</option>
+                    {% endfor %}
+                </select>
+
+                <label>Metal</label>
+                <select id="metal">
+                    {% for key, density in metals.items() %}
+                    <option value="{{ key }}">{{ key.replace('_', ' ').title() }} ({{ density }} g/mm3)</option>
+                    {% endfor %}
+                </select>
+
+                <label>Output Format</label>
+                <select id="format">
+                    <option value="rhinoscript">RhinoScript (Python)</option>
+                    <option value="ghpython">GHPython (Grasshopper)</option>
+                </select>
+
+                <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                    <button class="btn" id="runBtn" onclick="runPipeline()">Run Pipeline</button>
+                    <button class="btn btn-secondary" onclick="loadSpec()">Load Spec</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress -->
+        <div id="progress" class="card">
+            <h2>Pipeline Progress</h2>
+            <div class="stage"><div class="stage-dot" id="dot-vision"></div><span class="stage-name">1. Vision Analysis</span></div>
+            <div class="stage"><div class="stage-dot" id="dot-spec"></div><span class="stage-name">2. Specification Generation</span></div>
+            <div class="stage"><div class="stage-dot" id="dot-cad"></div><span class="stage-name">3. CAD Script Generation</span></div>
+            <div class="stage"><div class="stage-dot" id="dot-validation"></div><span class="stage-name">4. Validation</span></div>
+        </div>
+
+        <!-- Results -->
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const uploadZone = document.getElementById('uploadZone');
+        const imageInput = document.getElementById('imageInput');
+        const fileName = document.getElementById('fileName');
+        const previewImg = document.getElementById('previewImg');
+        let selectedFile = null;
+
+        uploadZone.addEventListener('click', () => imageInput.click());
+        uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+        uploadZone.addEventListener('drop', e => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+        imageInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = e => { previewImg.src = e.target.result; previewImg.style.display = 'block'; };
+            reader.readAsDataURL(file);
+        }
+
+        function setStage(stage, state) {
+            const dot = document.getElementById('dot-' + stage);
+            dot.className = 'stage-dot ' + state;
+        }
+
+        async function runPipeline() {
+            if (!selectedFile) { alert('Please select an image first'); return; }
+
+            const btn = document.getElementById('runBtn');
+            btn.disabled = true;
+            btn.textContent = 'Running...';
+
+            const progress = document.getElementById('progress');
+            progress.style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('results').innerHTML = '';
+
+            ['vision', 'spec', 'cad', 'validation'].forEach(s => setStage(s, ''));
+
+            // Simulate stage progress (actual pipeline runs server-side as one call)
+            setStage('vision', 'active');
+
+            const formData = new FormData();
+            formData.append('image', selectedFile);
+            formData.append('ring_size', document.getElementById('ringSize').value);
+            formData.append('metal', document.getElementById('metal').value);
+            formData.append('format', document.getElementById('format').value);
+            formData.append('context', document.getElementById('context').value);
+
+            try {
+                const resp = await fetch('/api/run', { method: 'POST', body: formData });
+                const data = await resp.json();
+
+                // Mark all stages done
+                ['vision', 'spec', 'cad'].forEach(s => setStage(s, 'done'));
+                setStage('validation', data.stages?.validation?.valid ? 'done' : 'error');
+
+                renderResults(data);
+            } catch (err) {
+                ['vision', 'spec', 'cad', 'validation'].forEach(s => setStage(s, 'error'));
+                alert('Pipeline error: ' + err.message);
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Run Pipeline';
+        }
+
+        function renderResults(data) {
+            const container = document.getElementById('results');
+            container.style.display = 'block';
+            container.innerHTML = '';
+
+            // Status
+            const statusClass = data.status === 'complete' ? 'pass' : 'fail';
+            container.innerHTML += `<div style="margin-bottom:1rem;">
+                <span class="status-badge ${statusClass}">${data.status}</span>
+            </div>`;
+
+            // Saved files
+            if (data.saved_files?.length) {
+                let html = '<div class="result-section"><div class="result-header"><h3>Generated Files</h3></div>';
+                html += '<div class="result-body files-list">';
+                data.saved_files.forEach(f => {
+                    html += `<a href="/api/download/${f}" download>${f}</a>`;
+                });
+                html += '</div></div>';
+                container.innerHTML += html;
+            }
+
+            // Validation
+            const val = data.stages?.validation;
+            if (val) {
+                let html = '<div class="result-section"><div class="result-header">';
+                html += `<h3>Validation</h3>`;
+                html += `<span class="status-badge ${val.valid ? 'pass' : 'fail'}">${val.valid ? 'pass' : 'fail'}</span>`;
+                html += '</div><div class="result-body">';
+                html += `<p style="font-size:0.8rem;margin-bottom:0.5rem;color:var(--text-dim)">`;
+                html += `${val.summary?.errors || 0} errors, ${val.summary?.warnings || 0} warnings, ${val.summary?.infos || 0} info</p>`;
+                (val.issues || []).forEach(i => {
+                    html += `<div class="issue ${i.severity}">${i.component_id || '-'}: ${i.message}</div>`;
+                });
+                html += '</div></div>';
+                container.innerHTML += html;
+            }
+
+            // Vision
+            const vis = data.stages?.vision?.vision_analysis;
+            if (vis && !vis.parse_error) {
+                let html = '<div class="result-section"><div class="result-header"><h3>Vision Analysis</h3></div>';
+                html += `<div class="result-body"><pre>${JSON.stringify(vis, null, 2)}</pre></div></div>`;
+                container.innerHTML += html;
+            }
+
+            // CAD preview
+            const cad = data.stages?.cad;
+            if (cad) {
+                let html = '<div class="result-section"><div class="result-header"><h3>CAD Output</h3></div>';
+                html += `<div class="result-body"><pre>${cad.script_preview || cad.format}</pre></div></div>`;
+                container.innerHTML += html;
+            }
+        }
+
+        async function loadSpec() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const formData = new FormData();
+                formData.append('spec_file', file);
+                formData.append('format', document.getElementById('format').value);
+                const resp = await fetch('/api/from-spec', { method: 'POST', body: formData });
+                const data = await resp.json();
+                renderResults(data);
+                document.getElementById('results').style.display = 'block';
+            };
+            input.click();
+        }
+    </script>
+</body>
+</html>

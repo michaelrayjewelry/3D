@@ -1,0 +1,8 @@
+# AUGM3NT Jewelry CAD Agent — Dependencies
+anthropic>=0.40.0
+flask>=3.0
+requests>=2.31
+jsonschema>=4.20
+
+# Optional: for Zoo Text-to-CAD integration
+# kittycad>=0.5
